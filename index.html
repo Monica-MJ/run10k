@@ -214,6 +214,7 @@ h3.sub{font-size:18px;margin:22px 0 6px}
   <p class="wake" id="wakeTxt"></p>
   <div class="links"><button type="button" data-guide="pre">跑前活动 3 分钟</button><button type="button" data-guide="post">跑后拉伸 5 分钟</button></div>
   <label class="chk" style="margin-top:8px"><input id="iVoice" type="checkbox"> 语音提示（跑走切换、过半、每公里）</label>
+  <div class="links" style="margin-top:4px"><button type="button" id="tryVoice">试听声音</button><button type="button" id="sysVoice">换成手机自带语音</button></div>
   <p class="note">跑的时候别按电源键锁屏：网页在锁屏后拿不到定位。点“开始”后 app 会自动让屏幕保持常亮；放进口袋前点“口袋模式”，屏幕变黑、不怕误触，也更省电。</p>
 </section>
 
@@ -399,7 +400,7 @@ function onPos(pos){
   if(needBreak&&pts.length)q.b=1;
   needBreak=false;pts.push(q);drawLive();
   const k=Math.floor(dist/1000);
-  if(k>kmSaid){kmSaid=k;const e=moving();say(`${k}公里，用时${Math.floor(e/60)}分${Math.round(e%60)}秒`,false)}
+  if(k>kmSaid){kmSaid=k;const m=Math.max(1,Math.round(moving()/60));if(natural()&&VO[k+'公里']&&VO['用时'+m+'分钟']){(async()=>{await say(k+'公里',false);await say('用时'+m+'分钟',false)})();clip((k+1)+'公里')}else sysSay(`${k}公里，用时${m}分钟`,false)}
 }
 function onErr(e){
   if(e.code===1){setGps('bad','定位被拒绝。去 设置 → 隐私与安全性 → 定位服务 → Safari 网站，改成“使用 App 期间”，再回来刷新。');watchId=null;$('#gpsBtn').hidden=false}
@@ -418,7 +419,7 @@ function build(){
   ph=[];nRuns=0;
   if(cfg.mode==='plan'){
     const s=SESS[sel];ph.push({t:'warm',s:WARM});
-    s.segs.forEach(x=>{if(x[0]==='run')nRuns++;ph.push({t:x[0],s:x[1],k:x[0]==='run'?nRuns:0})});
+    s.segs.forEach(x=>{if(x[0]==='run')nRuns++;ph.push({t:x[0],s:x[1],k:nRuns})});
     ph.push({t:'cool',s:COOL});
     $('#bibNo').textContent=`W${s.w} · R${s.r}`;
     $('#planTxt').textContent=`第 ${s.w} 周第 ${s.r} 次：快走热身 5 分钟 → ${desc(s)} → 慢走放松 5 分钟。共 ${Math.round(totSecs(s)/60)} 分钟。`;
@@ -453,17 +454,38 @@ function idle(){st.start=0;st.pausedAt=0;st.paused=0;st.idx=-1;st.half=false;st.
 let ac=null,wl=null;
 function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
 function beep(f,d){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05)}catch(e){}}
-function say(t,cut=true){if(!cfg.voice||!('speechSynthesis' in window))return;try{if(cut)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';const v=speechSynthesis.getVoices().find(v=>/zh[-_]CN/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+let VO=null;const BUF=new Map();let src=[],endAt=0;
+fetch('a/index.json').then(r=>r.ok?r.json():null).then(j=>{VO=j}).catch(()=>{});
+function decode(ab){return new Promise((res,rej)=>{try{const p=ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)}catch(e){rej(e)}})}
+function clip(t){
+  if(!VO||!VO[t]||!ac)return Promise.resolve(null);
+  if(!BUF.has(t))BUF.set(t,fetch('a/'+VO[t]).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(decode).catch(()=>{BUF.delete(t);return null}));
+  return BUF.get(t);
+}
+const natural=()=>!cfg.sysVoice&&VO;
+async function say(t,cut=true){
+  if(!cfg.voice)return;
+  if(natural()&&ac&&VO[t]){
+    if(cut){src.forEach(x=>{try{x.stop()}catch(e){}});src=[];endAt=0;try{speechSynthesis.cancel()}catch(e){}}
+    const b=await clip(t);
+    if(b){const n=ac.createBufferSource();n.buffer=b;const g=ac.createGain();g.gain.value=1.6;n.connect(g);g.connect(ac.destination);const at=Math.max(ac.currentTime+.02,endAt);n.start(at);endAt=at+b.duration+.15;src.push(n);n.onended=()=>{src=src.filter(x=>x!==n)};return}
+  }
+  sysSay(t,cut);
+}
+function sysSay(t,cut){if(!('speechSynthesis' in window))return;try{if(cut)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';const v=speechSynthesis.getVoices().find(v=>/zh[-_]CN/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 async function wake(){try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');$('#wakeTxt').textContent='屏幕常亮已开启，不用改手机设置。';return}}catch(e){wl=null}$('#wakeTxt').textContent='这台手机没法自动保持常亮，请手动把“自动锁定”调成“永不”。'}
 function sleep(){try{wl&&wl.release()}catch(e){}wl=null}
 const CHEER=['节奏不错','保持呼吸','肩膀放松','你做得很好','慢一点也是在跑'];
 function announce(p){
   beep(p.t==='run'?880:520,.35);
   try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}
-  if(p.t==='warm')say('先快走热身5分钟，走快一点，但不用跑');
-  else if(p.t==='run')say((p.k===nRuns&&nRuns>1?'最后一段，':'')+'开始跑，跑'+zh(p.s)+(p.s>=600?'。慢一点，能说话的速度':''));
-  else if(p.t==='walk')say('现在走，走'+zh(p.s)+'。'+CHEER[p.k%CHEER.length]);
-  else say('跑完了！慢走放松5分钟');
+  say(lineFor(p));
+}
+function lineFor(p){
+  if(p.t==='warm')return '先快走热身5分钟，走快一点，但不用跑';
+  if(p.t==='run')return (p.k===nRuns&&nRuns>1?'最后一段，':'')+'开始跑，跑'+zh(p.s)+(p.s>=600?'。慢一点，能说话的速度':'');
+  if(p.t==='walk')return '现在走，走'+zh(p.s)+'。'+CHEER[p.k%CHEER.length];
+  return '跑完了！慢走放松5分钟';
 }
 function tick(){
   const e=moving();
@@ -487,6 +509,7 @@ function go(){
     st.start=Date.now();st.idx=-1;st.half=false;st.running=true;lock(true);wake();
     if(cfg.mode!=='plan')say('开始跑步');
     st.saveIv=setInterval(saveActive,10000);
+    if(natural()){['暂停','继续','已经过半了，保持住','还剩1分钟','今天的训练完成了，记得拉伸','已结束','1公里','2公里','3公里'].forEach(clip);ph.forEach(p=>clip(lineFor(p)))}
   }else if(st.running){st.running=false;st.pausedAt=Date.now();say('暂停');sleep()}
   else{st.paused+=Date.now()-st.pausedAt;st.pausedAt=0;st.running=true;needBreak=true;say('继续');wake()}
   $('#bGo').textContent=st.running?'暂停':'继续';
@@ -718,7 +741,10 @@ $$('.tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.t
 function renderAll(){renderPlan();renderLog();renderRest()}
 $('#mPlan').addEventListener('click',()=>{if(st.start)return;cfg.mode='plan';if(prog.cur>=SESS.length)sel=SESS.length-1;lsSet(K_CFG,cfg);build();idle();renderPlan();renderRest()});
 $('#mFree').addEventListener('click',()=>{if(st.start)return;cfg.mode='free';lsSet(K_CFG,cfg);build();idle();renderPlan()});
-$('#iVoice').checked=!!cfg.voice;$('#iVoice').addEventListener('change',()=>{cfg.voice=$('#iVoice').checked;lsSet(K_CFG,cfg)});
+$('#iVoice').checked=!!cfg.voice;
+const vLabel=()=>{$('#sysVoice').textContent=cfg.sysVoice?'换回真人语音':'换成手机自带语音'};vLabel();
+$('#sysVoice').addEventListener('click',()=>{cfg.sysVoice=!cfg.sysVoice;lsSet(K_CFG,cfg);vLabel()});
+$('#tryVoice').addEventListener('click',async()=>{unlock();const v=cfg.voice;cfg.voice=true;await say('开始跑，跑1分钟');await say('现在走，走1分半。节奏不错',false);cfg.voice=v});$('#iVoice').addEventListener('change',()=>{cfg.voice=$('#iVoice').checked;lsSet(K_CFG,cfg)});
 $('#bGo').addEventListener('click',go);
 $('#bSkip').addEventListener('click',skip);
 $('#bEnd').addEventListener('click',()=>{if(!st.start)return;const {i}=locate(moving());finish(cfg.mode==='plan'&&(i>=ph.length||ph[i].t==='cool'))});

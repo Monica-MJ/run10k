@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1013">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="元旦10K">
+
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>元旦10K</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a personal running app, calm and clear, used at night
+   IDEA a race bib for the New Year 10K plus a monthly wall of neon route sketches
+   PICTURE run tab: the bib timer and live distance; month tab: big monthly total and a calendar of route thumbnails
+   COLOUR near-black ground, white bib, lime for runs and short days, cyan for walks and 5-10 km, orange 10-20, pink 20+
+   TYPE Barlow Condensed for numbers + system Chinese sans
+   LAYOUT one phone column up to 560px, bottom tab bar; on a laptop the same column centred */
+:root{color-scheme:dark;--bg:#0e1013;--ink:#f1f3f5;--mute:#8d96a0;--panel:#181b20;--line:#2a2f37;--lime:#c8ff3e;--cyan:#36e3ff;--orange:#ff8a2b;--pink:#ff3d6e;--sand:#f0b44c;--bibink:#101418}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.num{font-family:"Barlow Condensed","DIN Alternate",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(96px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.view{display:none}.view.on{display:block}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:4px 0 14px}
+h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:0}
+.count{color:var(--mute);font-size:15px;white-space:nowrap}
+.count b{color:var(--ink);font-size:30px;margin:0 3px}
+button{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 16px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0b0d10;color:var(--ink);padding:0 10px}
+.bib{background:#fff;color:var(--bibink);border-radius:12px;position:relative;overflow:hidden;--c:var(--sand)}
+.pin{position:absolute;width:11px;height:11px;border-radius:50%;background:var(--bg);opacity:.85}
+.strip{background:var(--c);color:var(--bibink);padding:10px 40px;display:flex;justify-content:space-between;gap:12px;font-weight:700;transition:background .4s}
+.face{padding:12px 22px 4px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.phase{font-size:clamp(38px,11vw,64px);line-height:1;font-weight:800;white-space:nowrap}
+.clock{font-size:clamp(64px,19vw,120px);line-height:.85;font-weight:700;white-space:nowrap}
+.meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;color:#4d5862;font-size:15px;padding:8px 22px 0}
+.meta span{white-space:nowrap}
+.segs{display:flex;height:14px;gap:2px;margin:12px 22px 18px;position:relative}
+.segs i{display:block;height:100%;border-radius:2px;opacity:.28}
+.segs i.on{opacity:1}
+.mark{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--bibink);border-radius:2px;left:0}
+.bib.free .segs{display:none}
+.stats{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin:14px 0 0}
+.stats div{background:var(--panel);border-radius:10px;padding:10px 12px}
+.stats small{display:block;color:var(--mute);font-size:13px}
+.stats b{font-size:34px;line-height:1.05;white-space:nowrap}
+.stats .big b{font-size:46px;color:var(--lime)}
+.gps{display:flex;align-items:center;gap:8px;margin:10px 0 0;color:var(--mute);font-size:14px;min-height:28px}
+.gps i{width:10px;height:10px;border-radius:50%;background:#555;flex:none}
+.gps.good i{background:var(--lime)}.gps.mid i{background:var(--sand)}.gps.bad i{background:var(--pink)}
+.gps button{min-height:32px;padding:0 10px;font-size:14px;margin-left:auto}
+.live{height:150px;background:var(--panel);border-radius:10px;margin-top:10px;display:grid;place-items:center;color:var(--mute);font-size:14px;padding:10px}
+.live svg{width:100%;height:100%}
+.ctrl{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.ctrl .go{flex:1 1 140px;background:var(--lime);border-color:var(--lime);color:#0e1013;font-weight:800;font-size:19px;min-height:56px}
+.ctrl button:not(.go){min-height:56px}
+details{background:var(--panel);border-radius:10px;margin-top:14px;padding:0 14px}
+summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;padding-bottom:6px}
+.set label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.set span{display:flex;align-items:center;gap:6px;color:var(--ink)}
+.set input{width:5em}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.chk input{width:22px;height:22px;min-height:0;accent-color:var(--lime)}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+.today{margin:14px 0 0;padding:12px 14px;border-left:3px solid var(--lime);background:var(--panel);border-radius:0 10px 10px 0}
+.today b{display:block}
+.today span{color:var(--mute);font-size:14px}
+.banner{background:#2a1d0c;border:1px solid #5a3d14;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:none}
+.banner.on{display:block}
+.banner div{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+h2{font-size:26px;line-height:1.1;margin:0 0 6px}
+.lead{color:var(--mute);margin:0 0 12px;font-size:15px}
+.wk{margin:18px 0 6px;font-weight:700;font-size:15px;display:flex;gap:8px;align-items:center}
+.wk i{width:10px;height:10px;border-radius:3px;background:var(--lime)}
+.plan{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.plan li{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.plan li.next{background:color-mix(in srgb,var(--lime) 10%,transparent);margin:0 -10px;padding:10px;border-radius:10px}
+.d b{display:block;font-size:26px;line-height:1}
+.d small,.what small{color:var(--mute);font-size:13px}
+.what small{display:block;font-size:14px}
+.ok{color:var(--lime);font-weight:700;white-space:nowrap}
+.plan button{min-height:40px;padding:0 12px;font-size:15px}
+.rest{color:var(--mute);font-size:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mnav{display:flex;gap:6px}
+.mnav button{min-width:44px;padding:0}
+.mtitle{color:var(--mute);font-size:28px;font-weight:700;margin:0}
+.total{font-size:clamp(84px,26vw,132px);line-height:.9;font-weight:800;margin:6px 0 2px;letter-spacing:-.01em}
+.total small{font-size:28px;margin-left:6px;font-weight:700}
+.sample{display:inline-block;background:var(--sand);color:#111;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700;margin:4px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:16px 0 10px;color:var(--mute);font-size:14px}
+.legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.legend i{width:14px;height:14px;border-radius:4px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal .dow{text-align:center;color:var(--mute);font-size:14px;padding-bottom:2px}
+.cell{aspect-ratio:1;border-radius:8px;background:#15181c;position:relative;display:grid;place-items:center;padding:6px;border:0;min-height:0}
+.cell.blank{background:none}
+.cell small{position:absolute;top:3px;left:5px;font-size:11px;color:#4c545d;line-height:1}
+.cell.has{background:color-mix(in srgb,var(--c) 14%,#121518);cursor:pointer}
+.cell.has small{color:color-mix(in srgb,var(--c) 70%,#fff)}
+.cell.today{outline:1px solid #556}
+.cell svg{width:100%;height:100%}
+.tot2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.tot2 div{background:var(--panel);border-radius:12px;padding:12px 14px}
+.tot2 small{display:block;color:var(--mute);font-size:15px}
+.tot2 b{font-size:36px;line-height:1.05}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+.card{background:var(--panel);border-radius:12px;padding:12px;text-align:center;border:0;color:var(--ink);display:block;width:100%}
+.card small{display:block;color:var(--mute);font-size:12px;line-height:1.2;margin-top:6px}
+.card small:first-child{margin-top:0}
+.card b{font-size:26px;line-height:1.1;display:block}
+.card .rt{height:70px;margin-top:8px}
+.card .rt svg{width:100%;height:100%}
+.card .dt{color:var(--mute);font-size:13px;margin-top:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.empty{color:var(--mute);padding:16px 0}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(14,16,19,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+.tabs div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;max-width:560px}
+.tabs button{border:0;background:none;color:var(--mute);font-weight:600;min-height:50px}
+.tabs button.on{color:var(--lime)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.box{background:#16191e;width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto}
+.box h3{margin:0 0 10px;font-size:22px}
+.sum3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.sum3 div{background:var(--panel);border-radius:10px;padding:8px 10px}
+.sum3 small{display:block;color:var(--mute);font-size:12px}
+.sum3 b{font-size:30px;line-height:1.05}
+.box .rt{height:130px;background:var(--panel);border-radius:10px;margin-bottom:10px;padding:8px}
+.box .rt svg{width:100%;height:100%}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.fields label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.fields .wide{grid-column:1/-1}
+.feel{display:flex;gap:8px;margin:4px 0 6px}
+.feel label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.feel label:has(input:checked){border-color:var(--lime);background:color-mix(in srgb,var(--lime) 14%,transparent)}
+.feel input{accent-color:var(--lime);margin:0}
+.box .acts{display:flex;gap:8px;margin-top:12px}
+.box .acts .save{flex:1;background:var(--lime);border-color:var(--lime);color:#0e1013;font-weight:800}
+.msg{color:var(--sand);font-size:14px;min-height:1.4em;margin:6px 0 0}
+.info{color:var(--mute);font-size:15px;margin:0 0 10px}
+@media(prefers-reduced-motion:reduce){.strip{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<section class="view on" id="v-run" aria-label="跑步">
+  <div class="head"><h1>元旦10K</h1><div class="count" id="count"></div></div>
+  <div class="banner" id="recover">
+    <b id="recText">上次跑步没有结束。</b>
+    <div><button type="button" id="recSave">保存这次</button><button type="button" id="recDrop">丢弃</button></div>
+  </div>
+  <div class="bib" id="bib">
+    <i class="pin" style="top:9px;left:9px"></i><i class="pin" style="top:9px;right:9px"></i>
+    <i class="pin" style="bottom:9px;left:9px"></i><i class="pin" style="bottom:9px;right:9px"></i>
+    <div class="strip"><span>元旦 10K</span><span class="num">No. 0101</span></div>
+    <div class="face"><div class="phase" id="phase">准备</div><div class="clock num" id="clock">0:00</div></div>
+    <div class="meta"><span id="mRound"></span><span id="mLeft"></span></div>
+    <div class="segs" id="segs"></div>
+  </div>
+  <div class="stats">
+    <div class="big"><small>距离（公里）</small><b class="num" id="sKm">0.00</b></div>
+    <div><small>用时</small><b class="num" id="sTime">0:00</b></div>
+    <div><small>平均配速</small><b class="num" id="sPace">--</b></div>
+  </div>
+  <div class="gps" id="gps"><i></i><span id="gpsText">定位未开启</span><button type="button" id="gpsBtn">先开定位</button></div>
+  <div class="live" id="live">开始后这里会画出你的路线</div>
+  <div class="ctrl">
+    <button class="go" id="bGo" type="button">开始</button>
+    <button id="bSkip" type="button" disabled>跳过这段</button>
+    <button id="bEnd" type="button" disabled>结束</button>
+  </div>
+  <div class="today" id="today"></div>
+  <details id="setBox">
+    <summary>节奏设置</summary>
+    <label class="chk"><input id="iInt" type="checkbox"> 用跑走交替提示（关掉就是自由跑，只记距离）</label>
+    <div class="set">
+      <label for="iWarm">热身快走<span><input id="iWarm" type="number" inputmode="decimal" min="0" max="15" step="1"> 分</span></label>
+      <label for="iRun">每次跑<span><input id="iRun" type="number" inputmode="decimal" min="0.5" max="30" step="0.5"> 分</span></label>
+      <label for="iWalk">每次走<span><input id="iWalk" type="number" inputmode="decimal" min="0" max="10" step="0.5"> 分</span></label>
+      <label for="iRounds">组数<span><input id="iRounds" type="number" inputmode="numeric" min="1" max="60" step="1"> 组</span></label>
+      <label for="iCool">放松慢走<span><input id="iCool" type="number" inputmode="decimal" min="0" max="15" step="1"> 分</span></label>
+    </div>
+    <label class="chk"><input id="iVoice" type="checkbox"> 语音提示（跑走切换、每公里报时）</label>
+  </details>
+  <p class="note">跑步时屏幕要一直亮着：手机锁屏后，网页拿不到定位，记录会中断。跑之前把“设置 → 显示与亮度 → 自动锁定”调成“永不”。</p>
+</section>
+
+<section class="view" id="v-plan" aria-label="计划">
+  <h2>四周计划</h2>
+  <p class="lead">每周 3 次，周六是长距离。点“用这个”，跑步页就按这次的节奏设好。</p>
+  <div id="plan"></div>
+</section>
+
+<section class="view" id="v-month" aria-label="月报">
+  <div class="mhead"><p class="mtitle num" id="mTitle"></p><div class="mnav"><button type="button" id="mPrev" aria-label="上个月">‹</button><button type="button" id="mNext" aria-label="下个月">›</button></div></div>
+  <div class="total num" id="mTotal"></div>
+  <div id="mSample"></div>
+  <div class="legend"><span><i style="background:var(--lime)"></i>5 公里以下</span><span><i style="background:var(--cyan)"></i>5–10</span><span><i style="background:var(--orange)"></i>10–20</span><span><i style="background:var(--pink)"></i>20 以上</span></div>
+  <div class="cal" id="cal"></div>
+  <div class="tot2"><div><small>累计次数</small><b class="num" id="mCount">0</b></div><div><small>累计时长</small><b class="num" id="mDur">0:00:00</b></div></div>
+  <div class="cards" id="cards"></div>
+  <div class="row">
+    <button type="button" id="addManual">补记一次</button>
+    <button type="button" id="exportBtn">备份数据</button>
+    <button type="button" id="importBtn">恢复备份</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </div>
+  <p class="note">记录只存在这台手机的 Safari 里。把网页“添加到主屏幕”后从图标打开，数据不容易被系统清掉；每隔一段时间点一下“备份数据”更保险。</p>
+</section>
+
+</div>
+
+<nav class="tabs" aria-label="页面"><div>
+  <button type="button" data-tab="run" class="on">跑步</button>
+  <button type="button" data-tab="plan">计划</button>
+  <button type="button" data-tab="month">月报</button>
+</div></nav>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+  <div class="box">
+    <h3 id="shTitle">这次跑得怎么样</h3>
+    <div class="sum3" id="shSum"></div>
+    <div class="rt" id="shRoute"></div>
+    <div class="fields" id="shFields">
+      <label class="wide" for="fDate">日期<input id="fDate" type="date"></label>
+      <label for="fKm">公里<input id="fKm" type="number" inputmode="decimal" min="0" step="0.01"></label>
+      <label for="fMin">用时（分）<input id="fMin" type="number" inputmode="numeric" min="0" step="1"></label>
+      <label for="fSec">秒<input id="fSec" type="number" inputmode="numeric" min="0" max="59" step="1"></label>
+    </div>
+    <div class="feel" role="radiogroup" aria-label="感觉">
+      <label><input type="radio" name="feel" value="轻松">轻松</label>
+      <label><input type="radio" name="feel" value="正好" checked>正好</label>
+      <label><input type="radio" name="feel" value="吃力">吃力</label>
+    </div>
+    <label class="chk" for="fPain"><input id="fPain" type="checkbox"> 有地方疼或不舒服</label>
+    <input id="fNote" type="text" maxlength="120" placeholder="备注，比如：后半程风大" style="width:100%">
+    <p class="msg" id="shMsg"></p>
+    <div class="acts"><button type="button" id="shCancel">取消</button><button type="button" id="shDel" hidden>删除</button><button type="button" class="save" id="shSave">保存</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const $$=s=>document.querySelectorAll(s);
+const pad=n=>String(n).padStart(2,'0');
+const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?h+':'+pad(m)+':'+pad(x):m+':'+pad(x)};
+const fmtH=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/3600)+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)};
+const paceStr=(sec,km)=>km>0.05&&sec>0?(()=>{const p=Math.round(sec/km);return Math.floor(p/60)+"'"+pad(p%60)+'"'})():'--';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const todayStr=()=>dstr(new Date());
+const parseD=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const WK=['周日','周一','周二','周三','周四','周五','周六'];
+const md=s=>{const d=parseD(s);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+WK[d.getDay()]};
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const binCol=km=>km<5?'var(--lime)':km<10?'var(--cyan)':km<20?'var(--orange)':'var(--pink)';
+
+/* ---------- plan ---------- */
+const WEEKS=[
+  {run:1,walk:2,pace:9,hint:'第1周：跑1分钟、走2分钟。速度以能说完整句子为准。'},
+  {run:2,walk:1,pace:8.5,hint:'第2周：跑2分钟、走1分钟。觉得吃力就退回第1周的节奏。'},
+  {run:3,walk:1,pace:8,hint:'第3周：跑3分钟、走1分钟。周六是最长的一次，慢一点没关系。'},
+  {run:3,walk:1,pace:8,hint:'第4周：减量，轻松跑，把体力留给元旦。'}
+];
+const PLAN=[
+  ['p1','2026-12-03',3,1,''],['p2','2026-12-05',4,1,'长距离'],['p3','2026-12-08',3,1,''],
+  ['p4','2026-12-10',4,2,''],['p5','2026-12-12',6,2,'长距离'],['p6','2026-12-15',4,2,''],
+  ['p7','2026-12-17',5,3,''],['p8','2026-12-19',8,3,'最长的一次'],['p9','2026-12-22',5,3,''],
+  ['p10','2026-12-24',4,4,'轻松跑'],['p11','2026-12-26',4,4,'轻松跑'],['p12','2026-12-29',3,4,'轻松跑'],
+  ['race','2027-01-01',10,4,'比赛']
+].map(([id,date,km,w,tag])=>{const k=WEEKS[w-1];return {id,date,km,week:w,tag,run:k.run,walk:k.walk,rounds:Math.ceil(km*k.pace/(k.run+k.walk))}});
+const RACE_HINT='比赛：按跑3走1的节奏，前5公里宁慢勿快。';
+
+const K_RUNS='run10k.v2.runs',K_CFG='run10k.v2.cfg',K_ACT='run10k.v2.active';
+let runs=lsGet(K_RUNS,[]);
+const saveRuns=()=>{if(!lsSet(K_RUNS,runs))alertMsg('手机存储满了，保存失败。请先点“备份数据”。')};
+const doneIds=()=>new Set(runs.map(r=>r.sid).filter(Boolean));
+const nextPlan=()=>{const t=todayStr(),d=doneIds();return PLAN.find(p=>p.date>=t&&!d.has(p.id))||PLAN[PLAN.length-1]};
+let cfg=lsGet(K_CFG,null);
+if(!cfg){const p=nextPlan();cfg={intervals:true,warm:5,cool:5,voice:true,run:p.run,walk:p.walk,rounds:p.rounds,sid:p.id}}
+function alertMsg(t){$('#gpsText').textContent=t}
+
+/* ---------- geo ---------- */
+const R=6371000,rad=x=>x*Math.PI/180;
+function hav(a,b){const dLa=rad(b.a-a.a),dLo=rad(b.o-a.o),s=Math.sin(dLa/2)**2+Math.cos(rad(a.a))*Math.cos(rad(b.a))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(s))}
+function routeSvg(r,color){
+  const p=(r||[]).filter(Boolean);
+  if(p.length<2)return `<svg viewBox="0 0 100 40" aria-hidden="true"><line x1="12" y1="20" x2="88" y2="20" stroke="${color}" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round" opacity=".55" vector-effect="non-scaling-stroke"/></svg>`;
+  const lat0=p.reduce((s,q)=>s+q[0],0)/p.length,kx=Math.cos(rad(lat0));
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const q of p){const x=q[1]*kx,y=-q[0];x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  const w=Math.max(x1-x0,1e-6),h=Math.max(y1-y0,1e-6),s=96/Math.max(w,h),ox=(100-w*s)/2,oy=(100-h*s)/2;
+  let d='',pen=false;
+  for(const q of r){if(!q){pen=false;continue}const X=(ox+(q[1]*kx-x0)*s).toFixed(1),Y=(oy+(-q[0]-y0)*s).toFixed(1);d+=(pen?'L':'M')+X+' '+Y;pen=true}
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="${d}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+let watchId=null,pts=[],dist=0,needBreak=false,kmSaid=0,lastFix=0;
+function setGps(cls,t){const g=$('#gps');g.className='gps '+cls;$('#gpsText').textContent=t}
+function gpsStart(){
+  if(watchId!==null)return true;
+  if(!('geolocation' in navigator)){setGps('bad','这台设备或浏览器不支持定位');return false}
+  setGps('mid','正在找 GPS 信号…');$('#gpsBtn').hidden=true;
+  watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+  return true;
+}
+function gpsStop(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}$('#gpsBtn').hidden=false;setGps('','定位已关闭')}
+function onPos(pos){
+  const c=pos.coords,acc=Math.round(c.accuracy);lastFix=Date.now();
+  setGps(acc<=15?'good':acc<=35?'mid':'bad',acc<=35?`GPS 信号正常（误差约 ${acc} 米）`:`GPS 信号弱（误差约 ${acc} 米），先在空旷处站一会儿`);
+  if(!st.running||acc>40)return;
+  const q={a:+c.latitude.toFixed(6),o:+c.longitude.toFixed(6),t:pos.timestamp||Date.now()};
+  const last=pts[pts.length-1];
+  if(last&&!needBreak){const d=hav(last,q),dt=(q.t-last.t)/1000;if(d<4)return;if(dt>0&&d/dt>9)return;dist+=d}
+  if(needBreak&&pts.length)q.b=1;
+  needBreak=false;pts.push(q);drawLive();
+  const k=Math.floor(dist/1000);
+  if(k>kmSaid){kmSaid=k;const e=moving();say(`第${k}公里，用时${Math.floor(e/60)}分${Math.round(e%60)}秒`,false)}
+}
+function onErr(e){
+  if(e.code===1){setGps('bad','定位被拒绝。去 设置 → 隐私与安全性 → 定位服务 → Safari 网站，改成“使用 App 期间”，再回来刷新。');watchId=null;$('#gpsBtn').hidden=false}
+  else setGps('mid','正在找 GPS 信号…（室内可能收不到）');
+}
+const toRoute=list=>{const out=[];list.forEach(q=>{if(q.b)out.push(null);out.push([q.a,q.o])});if(out.length>700){const k=Math.ceil(out.length/700);return out.filter((q,i)=>q===null||i%k===0||i===out.length-1)}return out};
+function drawLive(){const r=toRoute(pts);$('#live').innerHTML=r.filter(Boolean).length>1?routeSvg(r,'var(--lime)'):'已开始记录，走几十米后会出现路线'}
+
+/* ---------- timer ---------- */
+const COL={warm:'var(--sand)',run:'var(--lime)',walk:'var(--cyan)',cool:'var(--sand)'};
+const WORD={warm:'热身',run:'跑',walk:'走',cool:'放松'};
+let ph=[],total=0;
+const st={start:0,pausedAt:0,paused:0,running:false,idx:-1,beep:0,iv:0,saveIv:0};
+function build(){
+  ph=[];
+  if(cfg.intervals){
+    if(cfg.warm>0)ph.push({t:'warm',s:cfg.warm*60});
+    for(let i=1;i<=cfg.rounds;i++){ph.push({t:'run',s:cfg.run*60,r:i});if(cfg.walk>0&&!(i===cfg.rounds&&cfg.cool>0))ph.push({t:'walk',s:cfg.walk*60,r:i})}
+    if(cfg.cool>0)ph.push({t:'cool',s:cfg.cool*60});
+  }
+  total=ph.reduce((a,p)=>a+p.s,0);
+  $('#bib').classList.toggle('free',!cfg.intervals);
+  $('#segs').innerHTML=ph.map(p=>`<i style="flex:${p.s} 1 0;background:${COL[p.t]}"></i>`).join('')+'<b class="mark" id="mark"></b>';
+  $('#bSkip').hidden=!cfg.intervals;
+}
+const moving=()=>st.start?((st.pausedAt||Date.now())-st.start-st.paused)/1000:0;
+function locate(e){let acc=0,i=0;for(;i<ph.length;i++){if(e<acc+ph[i].s)break;acc+=ph[i].s}return {i,acc}}
+function draw(i,left,e){
+  const km=dist/1000;
+  $('#sKm').textContent=km.toFixed(2);$('#sTime').textContent=fmt(e);$('#sPace').textContent=paceStr(e,km);
+  if(!cfg.intervals){
+    $('#bib').style.setProperty('--c',st.start?'var(--lime)':'var(--sand)');
+    $('#phase').textContent=st.start?(st.running?'跑':'暂停'):'准备';$('#clock').textContent=fmt(e);
+    $('#mRound').textContent='自由跑';$('#mLeft').textContent=st.start?'':'点开始就计时';return;
+  }
+  const p=ph[i];
+  $('#bib').style.setProperty('--c',p?COL[p.t]:'var(--sand)');
+  $('#phase').textContent=st.start&&!st.running?'暂停':p?WORD[p.t]:'准备';
+  $('#clock').textContent=fmt(st.start?left:total);
+  $('#mRound').textContent=!st.start?`共 ${cfg.rounds} 组`:p.t==='warm'?'热身中':p.t==='cool'?'放松中':`第 ${p.r} / ${cfg.rounds} 组`;
+  $('#mLeft').textContent=(st.start?'全程还剩 ':'全程约 ')+fmt(total-e);
+  $$('#segs i').forEach((s,k)=>s.classList.toggle('on',st.start?k<=i:true));
+  const m=$('#mark');if(m)m.style.left=(total?Math.min(100,e/total*100):0)+'%';
+}
+function idle(){st.start=0;st.pausedAt=0;st.paused=0;st.idx=-1;draw(-1,0,0)}
+let ac=null,wl=null;
+function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
+function beep(f,d){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05)}catch(e){}}
+function say(t,cut=true){if(!cfg.voice||!('speechSynthesis' in window))return;try{if(cut)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';const v=speechSynthesis.getVoices().find(v=>/zh[-_]CN/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+async function wake(){try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen')}catch(e){wl=null}}
+function sleep(){try{wl&&wl.release()}catch(e){}wl=null}
+const mins=s=>{const m=s/60;return (Number.isInteger(m)?m:m.toFixed(1))+'分钟'};
+function announce(p){
+  beep(p.t==='run'?880:520,.35);
+  try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}
+  if(p.t==='warm')say('先热身，快走'+mins(p.s));
+  else if(p.t==='run')say((p.r===cfg.rounds?'最后一组，':'第'+p.r+'组，')+'开始跑，跑'+mins(p.s));
+  else if(p.t==='walk')say('现在走，走'+mins(p.s));
+  else say('跑完了，慢走放松'+mins(p.s));
+}
+function tick(){
+  const e=moving();
+  if(!cfg.intervals){draw(0,0,e);return}
+  const {i,acc}=locate(e);
+  if(i>=ph.length){finish('今天的训练完成，辛苦了');return}
+  const left=acc+ph[i].s-e;
+  if(i!==st.idx){st.idx=i;st.beep=0;if(st.running)announce(ph[i])}
+  const ls=Math.ceil(left);
+  if(st.running&&ls<=3&&ls>=1&&ls!==st.beep){st.beep=ls;beep(660,.12)}
+  draw(i,left,e);
+}
+function lockInputs(on){$$('#setBox input:not(#iVoice)').forEach(x=>x.disabled=on);$$('#plan button').forEach(b=>b.disabled=on)}
+function saveActive(){if(st.start)lsSet(K_ACT,{start:st.start,paused:st.paused,pausedAt:st.pausedAt,savedAt:Date.now(),pts,dist,sid:cfg.sid})}
+function go(){
+  unlock();
+  if(!st.start){
+    gpsStart();build();pts=[];dist=0;kmSaid=0;needBreak=false;$('#live').textContent='已开始记录，走几十米后会出现路线';
+    st.start=Date.now();st.idx=-1;st.running=true;lockInputs(true);wake();
+    if(!cfg.intervals)say('开始跑步');
+    st.saveIv=setInterval(saveActive,10000);
+  }else if(st.running){st.running=false;st.pausedAt=Date.now();say('暂停');sleep()}
+  else{st.paused+=Date.now()-st.pausedAt;st.pausedAt=0;st.running=true;needBreak=true;say('继续');wake()}
+  $('#bGo').textContent=st.running?'暂停':'继续';
+  $('#bSkip').disabled=$('#bEnd').disabled=false;
+  clearInterval(st.iv);if(st.running)st.iv=setInterval(tick,250);
+  tick();
+}
+function skip(){if(!st.start||!cfg.intervals)return;const e=moving(),{i,acc}=locate(e);if(i>=ph.length)return;st.start-=(acc+ph[i].s-e+.01)*1000;tick()}
+function finish(words){
+  const e=moving();clearInterval(st.iv);clearInterval(st.saveIv);st.running=false;sleep();
+  beep(880,.5);say(words);
+  const run={id:'r'+Date.now(),date:dstr(new Date(st.start)),start:st.start,km:Math.round(dist/10)/100,sec:Math.round(e),route:toRoute(pts),sid:'',gps:true};
+  $('#bGo').textContent='开始';$('#bSkip').disabled=$('#bEnd').disabled=true;lockInputs(false);
+  try{localStorage.removeItem(K_ACT)}catch(x){}
+  idle();pts=[];dist=0;
+  openSheet(run,'new');
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&st.running){wake();tick()}});
+
+/* ---------- settings ---------- */
+const fields={warm:'#iWarm',run:'#iRun',walk:'#iWalk',rounds:'#iRounds',cool:'#iCool'};
+function fillInputs(){for(const k in fields)$(fields[k]).value=cfg[k];$('#iVoice').checked=!!cfg.voice;$('#iInt').checked=!!cfg.intervals}
+function renderToday(){
+  const p=PLAN.find(x=>x.id===cfg.sid);
+  $('#today').innerHTML=p?`<b>${esc(md(p.date))} · ${p.km} 公里${p.tag?' · '+esc(p.tag):''}</b><span>${esc(p.id==='race'?RACE_HINT:WEEKS[p.week-1].hint)}</span>`:'<b>自定义节奏</b><span>按你自己的设置跑。</span>';
+}
+function readInputs(){
+  const lim={warm:[0,15],run:[.5,30],walk:[0,10],rounds:[1,60],cool:[0,15]};
+  for(const k in fields){let v=parseFloat($(fields[k]).value);if(!isFinite(v))v=cfg[k];v=Math.min(lim[k][1],Math.max(lim[k][0],v));if(k==='rounds')v=Math.round(v);cfg[k]=v}
+  cfg.intervals=$('#iInt').checked;cfg.voice=$('#iVoice').checked;lsSet(K_CFG,cfg);build();idle();fillInputs();
+}
+$$('#setBox input').forEach(x=>x.addEventListener('change',readInputs));
+function usePlan(id){
+  const p=PLAN.find(x=>x.id===id);if(!p||st.start)return;
+  Object.assign(cfg,{intervals:true,run:p.run,walk:p.walk,rounds:p.rounds,sid:p.id});lsSet(K_CFG,cfg);
+  fillInputs();renderToday();build();idle();renderPlan();showTab('run');
+}
+
+/* ---------- plan view ---------- */
+function renderPlan(){
+  const done=doneIds(),t=todayStr(),nx=nextPlan().id;
+  const heads=['第1周 · 跑1走2','第2周 · 跑2走1','第3周 · 跑3走1','第4周 · 减量'];
+  let h='';
+  for(let w=1;w<=5;w++){
+    const items=PLAN.filter(p=>w===5?p.id==='race':p.week===w&&p.id!=='race');
+    if(w===5)h+='<div class="rest">12月30日–31日 休息，不跑。</div>';
+    h+=`<div class="wk"><i></i>${w===5?'比赛日':heads[w-1]}</div><ul class="plan">`+items.map(p=>{
+      const d=parseD(p.date),m=p.rounds*(p.run+p.walk);
+      const right=done.has(p.id)?'<span class="ok">✓ 已跑</span>':`<button type="button" data-use="${p.id}">${p.id===cfg.sid?'已选':'用这个'}</button>`;
+      return `<li class="${p.id===nx?'next':''}"><div class="d"><b class="num">${d.getMonth()+1}/${pad(d.getDate())}</b><small>${WK[d.getDay()]}${p.date===t?' · 今天':''}</small></div><div class="what"><b>${p.km} 公里${p.tag?' · '+p.tag:''}</b><small>跑${p.run}走${p.walk} × ${p.rounds} 组，约 ${m} 分钟</small></div>${right}</li>`;
+    }).join('')+'</ul>';
+  }
+  $('#plan').innerHTML=h;lockInputs(!!st.start);
+}
+$('#plan').addEventListener('click',e=>{const b=e.target.closest('button[data-use]');if(b)usePlan(b.dataset.use)});
+
+/* ---------- sample month (shown only before the first real run) ---------- */
+function makeSample(){
+  let s=20261103;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  const base=[24.4705,54.3330],out=[];
+  const days=[3,4,6,9,10,11,13,16,17,18,20,23,24,25,27,30];
+  for(const dd of days){
+    const km=Math.round((dd===19||dd===18?10:3+rnd()*5)*100)/100,sec=Math.round(km*(345+rnd()*70));
+    /* home -> short zig-zag to the shore -> along the shore -> back, like a Corniche out-and-back */
+    const m2d=1/111000,kx=1/Math.cos(rad(base[0])),r=[];
+    const leg=[[0,0],[0,-260],[220,-300],[260,-120],[420,0]];
+    const shore=Math.max(300,(km*1000-1800)/2),back=rnd()<.5?60:-60;
+    const wp=leg.concat([[420+shore*.78,shore*.62]]).concat([[420+shore*.78+back*.3,shore*.62-back],[420+back*.2,0-back*.6],[260+back*.2,-120],[220,-300+back*.2],[0,-260],[0,0]]);
+    for(let i=0;i<wp.length-1;i++){const [x1,y1]=wp[i],[x2,y2]=wp[i+1];for(let k=0;k<8;k++){const f=k/8,x=x1+(x2-x1)*f+(rnd()-.5)*6,y=y1+(y2-y1)*f+(rnd()-.5)*6;r.push([+(base[0]+y*m2d).toFixed(5),+(base[1]+x*m2d*kx).toFixed(5)])}}
+    out.push({id:'s'+dd,date:'2026-11-'+pad(dd),km,sec,route:r,feel:'正好'});
+  }
+  return out;
+}
+const SAMPLE=makeSample();
+
+/* ---------- month view ---------- */
+let mView=null;
+function data(){return runs.length?runs:SAMPLE}
+function renderMonth(){
+  const sample=!runs.length;
+  if(!mView){const d=sample?new Date(2026,10,1):new Date();mView={y:d.getFullYear(),m:d.getMonth()}}
+  const {y,m}=mView,key=y+'-'+pad(m+1);
+  const list=data().filter(r=>(r.date||'').startsWith(key)).sort((a,b)=>(a.date).localeCompare(b.date)||(a.start||0)-(b.start||0));
+  const km=list.reduce((a,r)=>a+(+r.km||0),0),dur=list.reduce((a,r)=>a+(+r.sec||0),0);
+  $('#mTitle').textContent=y+'.'+pad(m+1);
+  $('#mTotal').innerHTML=`${km.toFixed(1)}<small>km</small>`;
+  $('#mSample').innerHTML=sample?'<span class="sample">示例数据，跑完第一次后自动换成你的记录</span>':'';
+  $('#mCount').innerHTML=`${list.length}<span style="font-size:18px;margin-left:4px;color:var(--mute)">次</span>`;
+  $('#mDur').textContent=fmtH(dur);
+  const byDay={};list.forEach(r=>{(byDay[r.date]=byDay[r.date]||[]).push(r)});
+  const first=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),t=todayStr();
+  let h='一二三四五六日'.split('').map(c=>`<div class="dow">${c}</div>`).join('');
+  for(let i=0;i<first;i++)h+='<div class="cell blank"></div>';
+  for(let d=1;d<=n;d++){
+    const ds=key+'-'+pad(d),rs=byDay[ds];
+    if(rs){const tk=rs.reduce((a,r)=>a+(+r.km||0),0),best=rs.slice().sort((a,b)=>b.km-a.km)[0],c=binCol(tk);
+      h+=`<button type="button" class="cell has${ds===t?' today':''}" style="--c:${c}" data-day="${ds}" aria-label="${d}日 ${tk.toFixed(1)} 公里"><small>${d}</small>${routeSvg(best.route,c)}</button>`}
+    else h+=`<div class="cell${ds===t?' today':''}"><small>${d}</small></div>`;
+  }
+  $('#cal').innerHTML=h;
+  $('#cards').innerHTML=list.length?list.slice().reverse().map(r=>{const c=binCol(+r.km||0);return `<button type="button" class="card" id="c-${esc(r.id)}" data-id="${esc(r.id)}">
+    <small>距离</small><b class="num">${esc((+r.km||0).toFixed(2))}km</b><small>用时</small><b class="num">${esc(fmt(+r.sec||0))}</b><small>平均配速</small><b class="num">${esc(paceStr(+r.sec||0,+r.km||0))}</b>
+    <div class="rt">${routeSvg(r.route,c)}</div><div class="dt">${esc(md(r.date))}</div></button>`}).join(''):'<p class="empty">这个月还没有记录。</p>';
+}
+$('#mPrev').addEventListener('click',()=>{mView.m--;if(mView.m<0){mView.m=11;mView.y--}renderMonth()});
+$('#mNext').addEventListener('click',()=>{mView.m++;if(mView.m>11){mView.m=0;mView.y++}renderMonth()});
+$('#cal').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;const r=data().filter(x=>x.date===b.dataset.day).sort((a,b)=>b.km-a.km)[0];const el=r&&document.getElementById('c-'+r.id);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})});
+$('#cards').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;if(!runs.length){$('#mSample').innerHTML='<span class="sample">这是示例，跑完第一次后这里会是你的记录</span>';return}const r=runs.find(x=>x.id===b.dataset.id);if(r)openSheet(r,'edit')});
+
+/* ---------- sheet ---------- */
+let sh=null;
+function openSheet(r,kind){
+  sh={r:Object.assign({},r),kind};
+  $('#shTitle').textContent=kind==='new'?'这次跑得怎么样':kind==='manual'?'补记一次':md(r.date);
+  $('#shSum').innerHTML=`<div><small>公里</small><b class="num">${esc((+r.km||0).toFixed(2))}</b></div><div><small>用时</small><b class="num">${esc(fmt(+r.sec||0))}</b></div><div><small>配速</small><b class="num">${esc(paceStr(+r.sec||0,+r.km||0))}</b></div>`;
+  $('#shSum').hidden=kind==='manual';
+  $('#shRoute').innerHTML=routeSvg(r.route,binCol(+r.km||0));$('#shRoute').hidden=!(r.route&&r.route.length>1);
+  $('#fDate').value=r.date||todayStr();$('#fKm').value=r.km||'';$('#fMin').value=r.sec?Math.floor(r.sec/60):'';$('#fSec').value=r.sec?r.sec%60:'';
+  $$('input[name=feel]').forEach(x=>x.checked=x.value===(r.feel||'正好'));
+  $('#fPain').checked=!!r.pain;$('#fNote').value=r.note||'';
+  $('#shMsg').textContent=kind==='new'&&r.gps&&r.km<0.05?'GPS 几乎没记到距离（可能在室内或信号弱）。可以手动改公里数再保存。':'';
+  $('#shDel').hidden=kind!=='edit';$('#shDel').textContent='删除';delete $('#shDel').dataset.armed;
+  $('#shCancel').textContent=kind==='new'?'不保存':'取消';delete $('#shCancel').dataset.armed;
+  $('#sheet').classList.add('on');
+}
+function closeSheet(){$('#sheet').classList.remove('on');sh=null}
+$('#shSave').addEventListener('click',()=>{
+  if(!sh)return;const r=sh.r;
+  const km=parseFloat($('#fKm').value),mi=parseFloat($('#fMin').value)||0,se=parseFloat($('#fSec').value)||0;
+  if(!(km>0)){$('#shMsg').textContent='先填公里数。';return}
+  r.date=$('#fDate').value||r.date||todayStr();r.km=Math.round(km*100)/100;r.sec=Math.round(mi*60+se)||r.sec||0;
+  r.feel=(document.querySelector('input[name=feel]:checked')||{}).value||'';r.pain=$('#fPain').checked;r.note=$('#fNote').value.trim().slice(0,120);
+  const p=PLAN.find(x=>x.date===r.date);r.sid=p?p.id:'';
+  const i=runs.findIndex(x=>x.id===r.id);if(i>=0)runs[i]=r;else runs.push(r);
+  saveRuns();closeSheet();mView=null;renderAll();
+  if(cfg.sid===r.sid){const n=nextPlan();if(n.id!==r.sid){Object.assign(cfg,{run:n.run,walk:n.walk,rounds:n.rounds,sid:n.id});lsSet(K_CFG,cfg);fillInputs();renderToday();build();idle()}}
+  if(sh===null&&r.pain)setGps('mid','已保存。有不舒服的话，下次先休息一天。');
+});
+function armed(btn,label,fn){if(btn.dataset.armed){fn();return}btn.dataset.armed='1';btn.textContent=label;setTimeout(()=>{if(btn.isConnected&&btn.dataset.armed){delete btn.dataset.armed;btn.textContent=btn.id==='shDel'?'删除':(sh&&sh.kind==='new'?'不保存':'取消')}},3000)}
+$('#shCancel').addEventListener('click',e=>{if(sh&&sh.kind==='new')armed(e.currentTarget,'确定不保存',closeSheet);else closeSheet()});
+$('#shDel').addEventListener('click',e=>armed(e.currentTarget,'确认删除',()=>{runs=runs.filter(x=>x.id!==sh.r.id);saveRuns();closeSheet();renderAll()}));
+$('#addManual').addEventListener('click',()=>openSheet({id:'m'+Date.now(),date:todayStr(),km:0,sec:0,route:null},'manual'));
+
+/* ---------- backup ---------- */
+$('#exportBtn').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify({app:'run10k',v:2,exported:new Date().toISOString(),runs},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='跑步备份-'+todayStr()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+});
+$('#importBtn').addEventListener('click',()=>$('#importFile').click());
+$('#importFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const j=JSON.parse(await f.text());const list=Array.isArray(j.runs)?j.runs:[];const ids=new Set(runs.map(r=>r.id));let n=0;
+    for(const r of list){if(r&&r.id&&typeof r.date==='string'&&!ids.has(r.id)){runs.push({id:String(r.id),date:r.date.slice(0,10),start:+r.start||0,km:+r.km||0,sec:+r.sec||0,route:Array.isArray(r.route)?r.route:null,sid:String(r.sid||''),feel:String(r.feel||''),pain:!!r.pain,note:String(r.note||'').slice(0,120),gps:!!r.gps});n++}}
+    saveRuns();mView=null;renderAll();$('#mSample').innerHTML=`<span class="sample">已恢复 ${n} 条记录</span>`;
+  }catch(err){$('#mSample').innerHTML='<span class="sample">这个文件读不了，请选之前“备份数据”导出的文件</span>'}
+  e.target.value='';
+});
+
+/* ---------- recovery of an unfinished run ---------- */
+const act=lsGet(K_ACT,null);
+if(act&&act.start&&Date.now()-act.savedAt<6*3600e3){
+  $('#recover').classList.add('on');$('#recText').textContent=`上次跑步没有结束（已记录 ${((act.dist||0)/1000).toFixed(2)} 公里）。`;
+  $('#recSave').addEventListener('click',()=>{const e=((act.pausedAt||act.savedAt)-act.start-act.paused)/1000;pts=act.pts||[];
+    openSheet({id:'r'+act.start,date:dstr(new Date(act.start)),start:act.start,km:Math.round((act.dist||0)/10)/100,sec:Math.round(e),route:toRoute(pts),gps:true},'new');pts=[];
+    try{localStorage.removeItem(K_ACT)}catch(x){}$('#recover').classList.remove('on')});
+  $('#recDrop').addEventListener('click',e=>armed(e.currentTarget,'确认丢弃',()=>{try{localStorage.removeItem(K_ACT)}catch(x){}$('#recover').classList.remove('on')}));
+}else{try{localStorage.removeItem(K_ACT)}catch(x){}}
+
+/* ---------- tabs & boot ---------- */
+function showTab(t){$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));if(t==='month')renderMonth();window.scrollTo(0,0)}
+$$('.tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+function renderAll(){renderPlan();renderMonth()}
+const days=Math.round((parseD('2027-01-01')-parseD(todayStr()))/864e5);
+$('#count').innerHTML=days>0?`距比赛<b class="num">${days}</b>天`:days===0?'<b>今天比赛</b>':'比赛已结束';
+$('#bGo').addEventListener('click',go);
+$('#bSkip').addEventListener('click',skip);
+$('#bEnd').addEventListener('click',()=>{if(st.start)finish('已结束')});
+$('#gpsBtn').addEventListener('click',gpsStart);
+fillInputs();renderToday();build();idle();renderAll();
+}
+</script>
+</body>
+</html>

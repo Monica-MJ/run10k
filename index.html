@@ -161,6 +161,13 @@ h3.sub{font-size:18px;margin:22px 0 6px}
 .guide span{color:var(--mute);font-size:14px}
 .qs label{align-items:flex-start;padding:6px 0;min-height:0}
 .qs input{margin-top:2px;flex:none}
+.pocket{position:fixed;inset:0;background:#000;z-index:11;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#5d646d;user-select:none;-webkit-user-select:none;touch-action:none}
+.pocket.on{display:flex}
+.pocket .pp{font-size:56px;font-weight:800;line-height:1}
+.pocket .pc{font-size:110px;font-weight:700;line-height:.9}
+.pocket .pk{font-size:34px}
+.pocket button{position:absolute;bottom:calc(40px + env(safe-area-inset-bottom,0px));background:#111;border-color:#222;color:#5d646d;min-height:56px;padding:0 24px}
+.wake{font-size:13px;color:var(--mute);margin:4px 0 0}
 .party{position:fixed;inset:0;z-index:12;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.7);overflow:hidden}
 .party.on{display:flex}
 .party .card2{background:#fff;color:var(--bibink);border-radius:16px;padding:24px 20px;width:min(88vw,380px);text-align:center;position:relative;z-index:2}
@@ -203,9 +210,11 @@ h3.sub{font-size:18px;margin:22px 0 6px}
     <button id="bSkip" type="button" disabled>跳过这段</button>
     <button id="bEnd" type="button" disabled>结束</button>
   </div>
+  <button type="button" id="bPocket" hidden style="width:100%;margin-top:10px">口袋模式：黑屏防误触，更省电</button>
+  <p class="wake" id="wakeTxt"></p>
   <div class="links"><button type="button" data-guide="pre">跑前活动 3 分钟</button><button type="button" data-guide="post">跑后拉伸 5 分钟</button></div>
   <label class="chk" style="margin-top:8px"><input id="iVoice" type="checkbox"> 语音提示（跑走切换、过半、每公里）</label>
-  <p class="note">跑的时候屏幕要一直亮着：手机锁屏后网页拿不到定位，记录会中断。跑前把“设置 → 显示与亮度 → 自动锁定”调成“永不”，跑完再改回来。</p>
+  <p class="note">跑的时候别按电源键锁屏：网页在锁屏后拿不到定位。点“开始”后 app 会自动让屏幕保持常亮；放进口袋前点“口袋模式”，屏幕变黑、不怕误触，也更省电。</p>
 </section>
 
 <section class="view" id="v-plan" aria-label="计划">
@@ -299,6 +308,8 @@ h3.sub{font-size:18px;margin:22px 0 6px}
     <div class="acts"><button type="button" class="save" id="oGo">开始第 1 周</button></div>
   </div>
 </div>
+
+<div class="pocket" id="pocket" aria-label="口袋模式"><div class="pp" id="pP">跑</div><div class="pc num" id="pC">0:00</div><div class="pk num" id="pK">0.00 km</div><button type="button" id="pExit">按住 2 秒退出</button></div>
 
 <div class="party" id="party" role="dialog" aria-modal="true" aria-labelledby="pTitle"><div class="card2"><p id="pTop">完成</p><h3 id="pTitle"></h3><p id="pSub"></p><div class="nb" id="pBadges"></div><button type="button" id="pClose">好</button></div></div>
 
@@ -422,6 +433,7 @@ const moving=()=>st.start?((st.pausedAt||Date.now())-st.start-st.paused)/1000:0;
 function locate(e){let acc=0,i=0;for(;i<ph.length;i++){if(e<acc+ph[i].s)break;acc+=ph[i].s}return {i,acc}}
 function draw(i,left,e){
   const km=dist/1000;
+  if($('#pocket').classList.contains('on')){$('#pP').textContent=cfg.mode!=='plan'?'跑':ph[i]?WORD[ph[i].t]:'';$('#pC').textContent=fmt(cfg.mode!=='plan'?e:left);$('#pK').textContent=km.toFixed(2)+' km'}
   $('#sKm').textContent=km.toFixed(2);$('#sTime').textContent=fmt(e);$('#sPace').textContent=paceStr(e,km);
   if(cfg.mode!=='plan'){
     $('#bib').style.setProperty('--c',st.start?'var(--lime)':'var(--sand)');
@@ -442,7 +454,7 @@ let ac=null,wl=null;
 function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
 function beep(f,d){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05)}catch(e){}}
 function say(t,cut=true){if(!cfg.voice||!('speechSynthesis' in window))return;try{if(cut)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';const v=speechSynthesis.getVoices().find(v=>/zh[-_]CN/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
-async function wake(){try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen')}catch(e){wl=null}}
+async function wake(){try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');$('#wakeTxt').textContent='屏幕常亮已开启，不用改手机设置。';return}}catch(e){wl=null}$('#wakeTxt').textContent='这台手机没法自动保持常亮，请手动把“自动锁定”调成“永不”。'}
 function sleep(){try{wl&&wl.release()}catch(e){}wl=null}
 const CHEER=['节奏不错','保持呼吸','肩膀放松','你做得很好','慢一点也是在跑'];
 function announce(p){
@@ -478,7 +490,7 @@ function go(){
   }else if(st.running){st.running=false;st.pausedAt=Date.now();say('暂停');sleep()}
   else{st.paused+=Date.now()-st.pausedAt;st.pausedAt=0;st.running=true;needBreak=true;say('继续');wake()}
   $('#bGo').textContent=st.running?'暂停':'继续';
-  $('#bSkip').disabled=$('#bEnd').disabled=false;
+  $('#bSkip').disabled=$('#bEnd').disabled=false;$('#bPocket').hidden=false;
   clearInterval(st.iv);if(st.running)st.iv=setInterval(tick,250);
   tick();
 }
@@ -488,7 +500,7 @@ function finish(complete){
   beep(880,.5);say(complete?'今天的训练完成了，记得拉伸':'已结束');
   const isPlan=cfg.mode==='plan';
   const run={id:'r'+Date.now(),date:dstr(new Date(st.start)),start:st.start,km:Math.round(dist/10)/100,sec:Math.round(e),route:toRoute(pts),sid:isPlan?SESS[sel].id:'',mode:cfg.mode,gps:true,done:isPlan?!!complete:undefined};
-  $('#bGo').textContent='开始';$('#bSkip').disabled=$('#bEnd').disabled=true;lock(false);
+  $('#bGo').textContent='开始';$('#bSkip').disabled=$('#bEnd').disabled=true;lock(false);$('#bPocket').hidden=true;$('#pocket').classList.remove('on');$('#wakeTxt').textContent='';
   try{localStorage.removeItem(K_ACT)}catch(x){}
   idle();pts=[];dist=0;$('#live').textContent='开始后这里会画出你的路线';
   openSheet(run,'new');
@@ -711,6 +723,10 @@ $('#bGo').addEventListener('click',go);
 $('#bSkip').addEventListener('click',skip);
 $('#bEnd').addEventListener('click',()=>{if(!st.start)return;const {i}=locate(moving());finish(cfg.mode==='plan'&&(i>=ph.length||ph[i].t==='cool'))});
 $('#gpsBtn').addEventListener('click',gpsStart);
+$('#bPocket').addEventListener('click',()=>{$('#pocket').classList.add('on');tick()});
+let holdT=0;const hold=on=>{clearTimeout(holdT);if(on){$('#pExit').textContent='继续按住…';holdT=setTimeout(()=>{$('#pocket').classList.remove('on');$('#pExit').textContent='按住 2 秒退出'},2000)}else $('#pExit').textContent='按住 2 秒退出'};
+$('#pExit').addEventListener('pointerdown',e=>{e.preventDefault();hold(true)});['pointerup','pointerleave','pointercancel'].forEach(ev=>$('#pExit').addEventListener(ev,()=>hold(false)));
+$('#pocket').addEventListener('contextmenu',e=>e.preventDefault());
 build();idle();renderAll();
 }
 </script>
